@@ -1,0 +1,14 @@
+/data/
+*.db
+*.db-shm
+*.db-wal
+coverage.out
+coverage
+coverage.html
+gowatch.exe
+*.test
+.env
+playwright-report/
+test-results/
+node_modules/
+!docs/screenshots/*.png

@@ -1,0 +1,3 @@
+# Contributing
+
+Contributions welcome. Keep changes focused and tested with controlled local fixtures. Run `gofmt -w` on changed Go files, `go test ./...`, and `go vet ./...`. Do not target systems you do not own or have permission to monitor. Do not submit credentials or real monitoring data. GoWatch has single-admin login but remains an early development snapshot: keep it loopback-only; do not expose it publicly.

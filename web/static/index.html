@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>GoWatch — Uptime monitoring</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar"><a class="brand" href="/" aria-label="GoWatch home"><span class="mark" aria-hidden="true">G</span><span>GoWatch<small>LOCAL DEVELOPMENT</small></span></a><span class="local-label">Loopback only · administrator access</span><button id="logout" class="secondary" type="button">Sign out</button></header>
+  <main>
+    <section class="intro"><div><p class="eyebrow">SERVICE HEALTH · LIVE FROM LOCAL DATABASE</p><h1>Know when it breaks.</h1><p class="sub">A clear view of your monitored endpoints. Unknown stays unknown.</p></div><button id="add-toggle" class="primary">＋ Add monitor</button></section>
+    <section class="stats" aria-label="Monitor summary"><article><span>Total monitors</span><strong id="total">—</strong></article><article><span>Operational</span><strong id="up" class="green">—</strong></article><article><span>Down</span><strong id="down" class="red">—</strong></article><article><span>Awaiting first check</span><strong id="pending">—</strong></article></section>
+    <section id="form-wrap" class="panel form-panel" hidden><div class="panel-heading"><div><p class="eyebrow">NEW ENDPOINT</p><h2>Add monitor</h2></div><button id="close-form" class="icon-button" aria-label="Close form">×</button></div><form id="monitor-form"><div class="fields"><label>Display name<input name="name" required maxlength="80" autocomplete="off" placeholder="Public documentation"></label><label>Monitor type<select name="type"><option value="http">HTTP / HTTPS</option><option value="tcp">TCP</option></select></label><label class="wide">Target URL or host:port<input name="target" required maxlength="2048" autocomplete="url" placeholder="https://example.org"></label><label>Interval (seconds)<input name="interval_seconds" type="number" min="15" max="86400" value="60" required></label><label>Timeout (seconds)<input name="timeout_seconds" type="number" min="1" max="30" value="10" required></label></div><p class="hint">Public destinations by default. Operator-configured CIDRs may allow private networks; loopback, link-local and multicast targets remain blocked. TCP target format: host:port.</p><div class="form-actions"><span id="form-error" class="error" role="alert"></span><button type="submit" class="primary">Create monitor</button></div></form></section>
+    <section class="panel"><div class="panel-heading"><div><p class="eyebrow">YOUR ENDPOINTS</p><h2>Monitors</h2></div><button id="refresh" class="secondary">Refresh</button></div><label class="search-label">Search monitors<input id="search" type="search" placeholder="Name, target, status…" autocomplete="off"></label><div class="table-scroll" role="region" aria-label="Monitor list" tabindex="0"><table><caption class="sr-only">Current monitored endpoints and controls</caption><thead><tr><th scope="col">Monitor</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Interval</th><th scope="col">Actions</th></tr></thead><tbody id="monitors"><tr><td colspan="5" class="empty">Loading monitor data…</td></tr></tbody></table></div><p id="load-error" class="error" role="alert"></p></section>
+    <footer><span>GoWatch · local development preview</span><span id="updated">Status is derived from persisted checks</span></footer>
+  </main>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
