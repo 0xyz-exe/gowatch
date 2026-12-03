@@ -10,7 +10,8 @@
 - [x] Inspect both README screenshot assets; no IP addresses, URLs, credentials, or private targets visible.
 - [ ] Run local race test; blocked because `gcc` is unavailable for CGO (`CGO_ENABLED=1 go test -race ./...`).
 - [ ] Complete secret scanning, Docker/CI validation, broader accessibility/E2E and security review.
-- [ ] Inspect every intended publication file and exact allowlist; publish to `https://github.com/0xyz-exe/gowatch` and read back remote branch, commit, files, screenshots, README links, metadata, and CI.
+- [x] Review and publish the exact 33-file allowlist to `https://github.com/0xyz-exe/gowatch`; local commit `70bb7ab943ef5893cd0ab99eb878b222fa176c20` is on public `main`; remote tree/assets/readme/metadata read-back verified.
+- [ ] Add CI workflows and verify remote CI; the repository currently has no workflows or runs.
 - [ ] Add remaining product scope: monitor editing, incident lifecycle/history, metrics, migrations/retention, SSE, DNS/TLS-only checks, notifications.
 - [ ] Release only after documented release gates pass.
 
