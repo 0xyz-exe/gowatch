@@ -110,6 +110,88 @@ func TestCreateMonitorValidationAndPersistence(t *testing.T) {
 	}
 }
 
+func monitorTestApp(t *testing.T) *App {
+	t.Helper()
+	db, err := sql.Open("sqlite", ":memory:")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db.SetMaxOpenConns(1)
+	if _, err := db.Exec(`CREATE TABLE monitors(id INTEGER PRIMARY KEY,name TEXT NOT NULL,target TEXT NOT NULL,type TEXT NOT NULL,interval_seconds INTEGER NOT NULL,timeout_seconds INTEGER NOT NULL,enabled INTEGER NOT NULL DEFAULT 1,status TEXT NOT NULL DEFAULT 'PENDING',created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP); CREATE TABLE checks(id INTEGER PRIMARY KEY,monitor_id INTEGER NOT NULL,checked_at TEXT NOT NULL,ok INTEGER NOT NULL,latency_ms INTEGER NOT NULL,status_code INTEGER NOT NULL DEFAULT 0,error TEXT NOT NULL DEFAULT ''); INSERT INTO monitors(id,name,target,type,interval_seconds,timeout_seconds,enabled,status) VALUES(1,'Alpha','example.org','tcp',60,5,1,'UP'),(2,'Beta','example.net','http',120,5,0,'PAUSED'); INSERT INTO checks(id,monitor_id,checked_at,ok,latency_ms,status_code,error) VALUES(1,1,'2026-12-01T00:00:00Z',1,8,204,'');`); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Close() })
+	return &App{db: db}
+}
+
+func TestMonitorReadDeleteAndDashboardHandlers(t *testing.T) {
+	a := monitorTestApp(t)
+	for _, tc := range []struct {
+		name         string
+		handler      func(http.ResponseWriter, *http.Request)
+		method, path string
+		want         int
+	}{
+		{"list", a.list, "GET", "/api/v1/monitors", 200},
+		{"get", a.get, "GET", "/api/v1/monitors/1", 200},
+		{"get bad ID", a.get, "GET", "/api/v1/monitors/nope", 400},
+		{"get missing", a.get, "GET", "/api/v1/monitors/3", 404},
+		{"checks", a.checks, "GET", "/api/v1/monitors/1/checks", 200},
+		{"dashboard", a.dashboard, "GET", "/api/v1/dashboard", 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequest(tc.method, tc.path, nil)
+			if tc.name != "list" && tc.name != "dashboard" {
+				r.SetPathValue("id", strings.TrimSuffix(strings.TrimPrefix(tc.path, "/api/v1/monitors/"), "/checks"))
+			}
+			w := httptest.NewRecorder()
+			tc.handler(w, r)
+			if w.Code != tc.want {
+				t.Fatalf("status=%d want=%d body=%s", w.Code, tc.want, w.Body.String())
+			}
+			if tc.name == "list" && (!strings.Contains(w.Body.String(), `"name":"Alpha"`) || !strings.Contains(w.Body.String(), `"enabled":false`)) {
+				t.Fatalf("unexpected list: %s", w.Body.String())
+			}
+			if tc.name == "checks" && (!strings.Contains(w.Body.String(), `"ok":true`) || !strings.Contains(w.Body.String(), `"latency_ms":8`)) {
+				t.Fatalf("unexpected checks: %s", w.Body.String())
+			}
+			if tc.name == "dashboard" && (!strings.Contains(w.Body.String(), `"total":2`) || !strings.Contains(w.Body.String(), `"up":1`)) {
+				t.Fatalf("unexpected dashboard: %s", w.Body.String())
+			}
+		})
+	}
+	for _, tc := range []struct {
+		id   string
+		want int
+	}{{"bad", 400}, {"3", 404}, {"1", 204}} {
+		r := httptest.NewRequest("DELETE", "/", nil)
+		r.SetPathValue("id", tc.id)
+		w := httptest.NewRecorder()
+		a.delete(w, r)
+		if w.Code != tc.want {
+			t.Errorf("delete id=%s status=%d want=%d", tc.id, w.Code, tc.want)
+		}
+	}
+	var remaining int
+	if err := a.db.QueryRow("SELECT COUNT(*) FROM monitors WHERE id=1").Scan(&remaining); err != nil || remaining != 0 {
+		t.Fatalf("delete not persisted: count=%d err=%v", remaining, err)
+	}
+}
+
+func TestSecureHeaders(t *testing.T) {
+	h := secureHeaders(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(204) }))
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, httptest.NewRequest("GET", "/", nil))
+	for key, want := range map[string]string{"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer"} {
+		if got := w.Header().Get(key); got != want {
+			t.Errorf("%s=%q want=%q", key, got, want)
+		}
+	}
+	if !strings.Contains(w.Header().Get("Content-Security-Policy"), "default-src 'self'") {
+		t.Errorf("CSP missing restrictive default: %q", w.Header().Get("Content-Security-Policy"))
+	}
+}
+
 func TestPauseResumeReturnNotFoundAndRejectInvalidIDs(t *testing.T) {
 	db, err := sql.Open("sqlite", ":memory:")
 	if err != nil {

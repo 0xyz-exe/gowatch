@@ -1,22 +1,30 @@
 # GoWatch
 
+[![CI](https://github.com/0xyz-exe/gowatch/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/0xyz-exe/gowatch/actions/workflows/ci.yml)
+
 **Monitor everything. Know before it breaks.**
 
 A self-hosted availability monitor built with Go. This early development snapshot supports local HTTP(S) and TCP checks with single-administrator authentication; it is not production-ready.
 
 ## Preview
 
-**Local development preview:** real dashboard in its authenticated empty state, captured by Playwright with an isolated temporary database. No targets or private infrastructure are displayed. Not captured from a published release.
+**Local fixture demo:** captured by Playwright with an isolated temporary database and controlled TCP fixtures. The UI shows a successful endpoint, an unavailable endpoint, and a paused endpoint after real checks; these are generated local test states—not external monitoring, incidents, or production data. Fixture target fields are redacted in screenshots.
 
-![GoWatch dashboard — local development preview](docs/screenshots/dashboard-dark.png)
+![GoWatch dashboard with local demo monitor states](docs/screenshots/dashboard-dark.png)
 
-Mobile preview: [docs/screenshots/mobile-dashboard.png](docs/screenshots/mobile-dashboard.png).
+**Mobile dashboard, same local fixture demo:**
+
+![GoWatch mobile dashboard with local demo monitor states](docs/screenshots/mobile-dashboard.png)
+
+Monitor detail and incident views are not implemented; no screenshots claim otherwise.
 
 ## Current status
 
-**Implemented locally:** HTTP(S)/TCP checks, SQLite history, bounded scheduler/workers, first-admin setup, bcrypt passwords, hashed expiring sessions, login/logout, authenticated APIs, CSRF/origin checks, per-process login throttling. Local Go tests, vet/build and one Playwright monitor journey pass; local race testing is currently blocked by a missing C compiler. Measured Go statement coverage: 52.7%.
+**Implemented:** HTTP(S)/TCP checks, SQLite check history, bounded scheduler/workers, first-admin setup, bcrypt passwords, hashed expiring sessions, login/logout, authenticated APIs, CSRF/origin checks, per-process login throttling, and loopback-only binding. CI runs Go checks, race tests, vulnerability scanning, and Chromium E2E. The dashboard supports create/list/search/pause/resume/manual-check/delete.
 
-**Not implemented:** password recovery/rotation, multi-admin/RBAC, monitor editing, incidents, metrics, SSE, DNS/TLS-only monitors, notifications, versioned migrations, Docker/CI, accessibility audit. Login throttling is per-process, source-IP based (5 failed attempts/15 minutes); it is not distributed. Keep listening on loopback; startup rejects non-loopback binds. This remains an early, non-production snapshot.
+**Current local verification:** Go 1.27.4: tests, vet, module verification, formatting, build, and `govulncheck` passed; overall statement coverage **63.6%** (`cmd/gowatch`: 63.5%). `npm audit --omit=dev`: zero vulnerabilities. Playwright Chromium: **1 test passed**, including real TCP UP/DOWN/PAUSED fixtures, auth flow, mobile overflow check, and local screenshots. The remote CI run on `aa743acd072148a67d25f2a63502e450b00d01d2` passed; see the CI badge. Windows race test remains unavailable with `CGO_ENABLED=0`; Linux CI race verification passed.
+
+**Limitations:** no password recovery/rotation, multi-admin/RBAC, monitor editing, incident lifecycle, DNS/TLS-only monitors, notifications, or versioned migrations. Login throttling is in-memory and per source IP (5 failures per 15-minute window), not distributed. Docker validation and a full accessibility/security audit remain incomplete. Keep listening on loopback; do not expose the service publicly. This is an early MVP snapshot, not production-ready.
 
 ## Requirements
 
@@ -68,7 +76,9 @@ SQLite uses a pure-Go driver (`modernc.org/sqlite`). Queue size is bounded at 10
 
 ## Verification
 
-Verified locally on Go 1.27.4: `go test ./...`, `go vet ./...`, and `go build -buildvcs=false -o /dev/null ./cmd/gowatch` passed; `go test -coverprofile=coverage.out ./...` measured 52.7% statement coverage; `npm run test:e2e` passed (1 Chromium test); `npm audit --omit=dev` reported 0 vulnerabilities; `go run golang.org/x/vuln/cmd/govulncheck@latest ./...` reported no vulnerabilities. `CGO_ENABLED=1 go test -race ./...` was blocked because `gcc` is unavailable. Both screenshot files were visually inspected: they show the authenticated empty local-preview dashboard and no IP address, URL, credential, or private target. These checks do not establish production readiness or full security/accessibility coverage.
+Current local checks (Go 1.27.4): `go mod download && go mod verify`, formatting check, `go test ./...`, `go vet ./...`, `go test -coverprofile=coverage.out ./...`, `go build -buildvcs=false -o /dev/null ./cmd/gowatch`, `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`, `npm audit --omit=dev`, and `npm run test:e2e` all passed. Overall Go statement coverage: **63.6%** (`cmd/gowatch`: 63.5%). Playwright: **1 Chromium scenario passed**. Windows `go test -race ./...` was not available (`CGO_ENABLED=0`, no compatible C compiler); the Linux GitHub Actions race step passed on commit `aa743acd072148a67d25f2a63502e450b00d01d2`.
+
+Both README screenshots were visually inspected. They show the authenticated local fixture dashboard at desktop and mobile sizes; fixture targets are masked, no credentials are shown, and fixture results are explicitly demo data. The remote CI run is [47094063250](https://github.com/0xyz-exe/gowatch/actions/runs/47094063250). These checks do not establish production readiness or full security/accessibility conformance.
 
 ## Roadmap
 

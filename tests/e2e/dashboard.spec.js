@@ -41,7 +41,7 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(row.getByText('UP', { exact: true })).toBeVisible();
   await row.getByRole('button', { name: 'Pause' }).click();
-  await expect(row.getByText('PAUSED')).toBeVisible();
+  await expect(row.getByText('PAUSED', { exact: true })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search monitors' }).fill('not found');
   await expect(page.getByText('No monitors match your search.')).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search monitors' }).fill('Local docs');
@@ -71,11 +71,63 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByText('No monitors yet. Add an endpoint to begin.')).toBeVisible();
+
+  const closedFixture = createServer();
+  await new Promise(resolve => closedFixture.listen(0, fixtureAddress, resolve));
+  const closedPort = closedFixture.address().port;
+  await new Promise((resolve, reject) => closedFixture.close(error => error ? reject(error) : resolve()));
+
+  async function addTCPMonitor(name, port) {
+    await page.getByRole('button', { name: 'Add monitor' }).click();
+    await page.getByLabel('Display name').fill(name);
+    await page.getByLabel('Target URL or host:port').fill(`${fixtureAddress}:${port}`);
+    await page.getByLabel('Monitor type').selectOption('tcp');
+    await page.getByRole('button', { name: 'Create monitor' }).click();
+    return page.getByRole('row').filter({ hasText: name });
+  }
+
+  const healthyName = 'Demo · healthy TCP fixture';
+  const healthyRow = await addTCPMonitor(healthyName, fixturePort);
+  await healthyRow.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect.poll(async () => (await page.request.get('/api/v1/monitors')).json().then(rows => rows.find(item => item.name === healthyName)?.status)).toBe('UP');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(healthyRow.getByText('UP', { exact: true })).toBeVisible();
+
+  const downName = 'Demo · unavailable TCP fixture';
+  const downRow = await addTCPMonitor(downName, closedPort);
+  await downRow.getByRole('button', { name: 'Check', exact: true }).click();
+  await expect.poll(async () => (await page.request.get('/api/v1/monitors')).json().then(rows => rows.find(item => item.name === downName)?.status)).toBe('DOWN');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(downRow.getByText('DOWN', { exact: true })).toBeVisible();
+
+  const pausedRow = await addTCPMonitor('Demo · paused TCP fixture', fixturePort);
+  await pausedRow.getByRole('button', { name: 'Pause' }).click();
+  await expect(pausedRow.getByText('PAUSED', { exact: true })).toBeVisible();
+  await pausedRow.getByRole('button', { name: 'Resume' }).click();
+  await expect(pausedRow.getByText('PENDING', { exact: true })).toBeVisible();
+  await pausedRow.getByRole('button', { name: 'Pause' }).click();
+  await expect(pausedRow.getByText('PAUSED', { exact: true })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search monitors' }).fill('');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole('searchbox', { name: 'Search monitors' }).focus();
+  expect(await page.evaluate(() => document.activeElement?.id)).toBe('search');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await expect(healthyRow.getByText('UP', { exact: true })).toBeVisible();
+  await expect(downRow.getByText('DOWN', { exact: true })).toBeVisible();
+  await expect(pausedRow.getByText('PAUSED', { exact: true })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search monitors' }).fill('');
+
   expect(errors).toEqual([]);
   await fs.mkdir('docs/screenshots', { recursive: true });
+  await page.locator('.table-scroll').evaluate(node => { node.style.maxHeight = 'none'; node.style.overflow = 'visible'; });
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.screenshot({ path: 'docs/screenshots/dashboard-dark.png', fullPage: true });
+  await page.getByRole('searchbox', { name: 'Search monitors' }).fill('');
+  await page.getByRole('button', { name: 'Refresh', exact: true }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.screenshot({ path: 'docs/screenshots/dashboard-dark.png', fullPage: true, mask: [page.locator('.target')], maskColor: '#475569' });
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: 'docs/screenshots/mobile-dashboard.png', fullPage: true });
+  await page.screenshot({ path: 'docs/screenshots/mobile-dashboard.png', fullPage: true, mask: [page.locator('.target')], maskColor: '#475569' });
   await new Promise((resolve, reject) => fixture.close(error => error ? reject(error) : resolve()));
 });

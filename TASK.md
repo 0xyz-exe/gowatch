@@ -1,20 +1,24 @@
 # GoWatch task tracking
 
-- [x] Implement authenticated monitor service, SQLite persistence, bounded workers, scheduler, HTTP/TCP checks, loopback-only bind, CSRF/origin protection, and per-process login throttling.
-- [x] Reconcile README and SECURITY status against current implementation and recent local verification.
-- [x] Run Go 1.27.4 checks: `go test ./...`, `go vet ./...`, build; all passed.
-- [x] Run statement coverage: 52.7% (`go test -coverprofile=coverage.out ./...`, `go tool cover -func=coverage.out`).
-- [x] Run Playwright E2E on current tree: `npm run test:e2e`; 1 Chromium test passed.
-- [x] Run `npm audit --omit=dev`; 0 vulnerabilities.
-- [x] Run `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`; no vulnerabilities found.
-- [x] Inspect both README screenshot assets; no IP addresses, URLs, credentials, or private targets visible.
-- [ ] Run local race test; blocked because `gcc` is unavailable for CGO (`CGO_ENABLED=1 go test -race ./...`).
-- [ ] Complete secret scanning, Docker/CI validation, broader accessibility/E2E and security review.
-- [x] Review and publish the exact 33-file allowlist to `https://github.com/0xyz-exe/gowatch`; local commit `70bb7ab943ef5893cd0ab99eb878b222fa176c20` is on public `main`; remote tree/assets/readme/metadata read-back verified.
-- [ ] Add CI workflows and verify remote CI; the repository currently has no workflows or runs.
-- [ ] Add remaining product scope: monitor editing, incident lifecycle/history, metrics, migrations/retention, SSE, DNS/TLS-only checks, notifications.
-- [ ] Release only after documented release gates pass.
+## Verified
+- [x] Public repository `https://github.com/0xyz-exe/gowatch`; default branch `main`; current starting commit `aa743acd072148a67d25f2a63502e450b00d01d2`.
+- [x] Existing Go 1.27.4 / native `net/http` + SQLite implementation retained; startup rejects non-loopback IP binds.
+- [x] Current local tests, `go vet`, build, module verification, security scans and Chromium journey rechecked; details in README.md.
+- [x] CI workflow `.github/workflows/ci.yml` added with pinned Actions, race, govulncheck and Chromium E2E.
+- [x] Remote Actions run `47094063250` passed on workflow commit `aa743acd072148a67d25f2a63502e450b00d01d2`.
+- [x] E2E now exercises setup/login/rejection/logout, authenticated create/check/delete, UP/DOWN/PAUSED/Resume, mobile overflow and saved local demo screenshots.
+- [x] Screenshots regenerated from controlled TCP fixtures; local fixture target fields are masked. Detail and incident views do not exist.
+- [x] Focused CRUD/dashboard/security-header handler tests added; Go statement coverage measured 63.6% overall.
 
-**Current status:** local project on intended `main` branch, no local Git commits, remote repo currently empty. `git` works via `C:/Program Files/Git/cmd/git.exe`; prior UCRT Git entry returns permission denied. Do not expose the application beyond loopback or claim production readiness. Publication remains pending review of the complete allowlist and all release checks.
+## Remaining
+- [ ] Finish screenshot/doc review, reconcile final diff and publish remaining changes to `main`.
+- [ ] Local race run unavailable: `CGO_ENABLED=0`, `CC=gcc`, and `gcc` absent. Linux CI race passed; keep statuses distinct.
+- [ ] Docker CLI exists, Docker daemon unavailable. No Dockerfile/Compose config yet; local runtime checks not run.
+- [ ] Accessibility review incomplete (no axe audit or full keyboard/contrast evaluation); Playwright mobile check is narrow.
+- [ ] Expand focused critical-path tests where justified; current overall coverage 63.6%, target 80% not reached.
+- [ ] CI currently omits Docker validation; add only if a safe build context is implemented and supported.
+- [ ] Inspect current screenshots and exact final diff/security allowlist, then commit and push remaining work.
+- [ ] Release `v0.1.0` deferred: no container validation, incomplete security/accessibility checks and limited coverage.
+- [ ] Project-local Hermes skills not extracted; defer until implementation stabilizes.
 
-This checklist reflects current observed state; prior checks are historical unless restated above.
+**Boundary:** keep the service loopback-only; use only owned or explicitly authorized monitoring targets. Demo fixture data is local test data, not production evidence. No production-readiness claim.
