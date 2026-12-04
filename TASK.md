@@ -8,27 +8,22 @@
 - [x] Prior committed suite coverage: 63.6% overall (52.7% baseline). Current working-tree suite: 68.4% overall, 68.3% package.
 
 ## Current-pass changes / evidence (not yet published)
-- [x] Added regression test proving `sameOrigin` accepted attacker-controlled DNS Host values; observed expected red failures for DNS, wildcard, and missing-port hosts.
-- [x] `sameOrigin` now requires explicit loopback IP plus port. Focused auth/CSRF regression tests and `go test ./...` pass.
-- [x] Coverage now 68.6% overall, 68.5% `cmd/gowatch`; new scheduler, queue-saturation and controlled TCP dial tests explain increase.
-- [x] Full local Go tests, vet, module verification, build and `govulncheck` passed; latest `go test -race ./...` locally blocked because `CGO_ENABLED=0`.
-- [x] Axe scans pass for authenticated dashboard desktop/mobile and login; measured text/status colors meet sampled WCAG contrast thresholds (automated check only).
-- [x] npm audit: 0 vulnerabilities. Playwright Chromium, Firefox and WebKit each: 1 passed.
-- [x] Docker image builds as non-root; Compose config parses; actual Windows Docker Desktop health-check smoke failed with strict loopback listener.
-- [x] Added axe scans; initial scan found visible-label mismatch, fixed by removing incorrect brand-link aria-label.
-- [x] Added multi-stage non-root Dockerfile, `.dockerignore`, and Compose host-network candidate config. Windows runtime remains unverified/failed.
-- [x] Updated SECURITY.md, README.md and SKILLS.md with verified results/limitations.
-- [x] CI workflow edited for Docker image build and Firefox/WebKit E2E, in addition to existing checks; requires remote CI run before verified.
-- [ ] Compose host-network runtime smoke failed in Windows Docker Desktop: container starts and logs the explicit listener, but the listener is unreachable from host. Temporary stack was removed. Never widen app bind to `0.0.0.0` to bypass loopback policy.
-- [ ] Remote publication, final-head CI, read-back and verified release gate remain pending.
+- [x] `sameOrigin` now requires explicit loopback IP plus port and Origin scheme matching the request scheme. Regression first failed on `https` Origin sent to `http`, then focused and full Go tests passed.
+- [x] Linux container race check passed on current mounted working tree: Go 1.27.4, Alpine, GCC; `go test -race -count=1 ./...`.
+- [x] Compose image built and service started; logs show listener at `127.0.0.1:8080`. A helper container sharing the app network namespace received `/healthz` response `{"status":"ok"}`. `docker compose stop --timeout 10 gowatch` exited 0; test stack removed, named volume preserved.
+- [x] Windows host could not reach app at container loopback. Host-network mode shares the Linux Docker daemon/VM network namespace, not Windows host loopback; the app binds container/daemon loopback, not its container interface. No app bind was widened.
+- [x] Go tests/vet/build/govulncheck passed; coverage **68.7% total**, **68.6% package**. Chromium passed 1 E2E; Firefox timed out once then passed 1 on rerun. WebKit: 1 E2E passed in previous current-source run.
+- [x] Compose config, Docker build and `git diff --check` passed. `README.md` and `SECURITY.md` updated; final checklist update in progress.
+- [ ] Do not use current Compose host-network setup as a Windows host-accessible runtime. Candidate only: container-specific `GOWATCH_ADDR=0.0.0.0:8080` plus `127.0.0.1:8080:8080` port publication. This changes container-interface exposure; requires a scoped threat review and explicit approval before applying.
+- [ ] Commit/push reviewed files and verify CI against exact published head.
 
 ## Remaining after this pass
-- [ ] Manual accessibility evaluation (keyboard-only, focus sequencing, contrast, screen reader); automated axe is not WCAG conformance.
-- [ ] Coverage goal 80% not reached; scheduler lifecycle, HTTP/TCP failure cases, DB errors and app lifecycle remain weak/uncovered.
-- [ ] Windows race detector unavailable: `CGO_ENABLED=0`, no GCC/Clang; Linux CI race coverage only.
-- [ ] Full external security audit, stronger distributed rate limiting/admin recovery/RBAC, incident lifecycle, DNS/TLS-only checks, metrics, notifications, schema migrations remain outside MVP.
-- [ ] Docker bind/network design unresolved under mandatory app loopback bind; container image build/config checks passed, runtime API test failed. Do not claim runtime validation.
-- [ ] `v0.1.0` release deferred pending review and release gates. No production-readiness claim.
+- [ ] Manual accessibility review; axe is not WCAG conformance.
+- [ ] 80% coverage goal; current statement coverage 68.7% total.
+- [ ] Windows-native race test unavailable (`CGO_ENABLED=0`); Linux-container race test passed. No claim of Windows race verification.
+- [ ] Full independent security audit; password recovery/RBAC, incident lifecycle, DNS/TLS-only checks, metrics, notifications and versioned migrations remain outside MVP.
+- [ ] Container-only non-loopback bind/publication design not implemented, pending security review and explicit authorization. Native default remains loopback-only.
+- [ ] `v0.1.0` release deferred; no production-readiness claim.
 - [ ] Project-local Hermes skills deferred until patterns stabilize.
 
 **Boundary:** keep the service loopback-only; use only owned or explicitly authorized targets. Local screenshots are simulated fixtures, not production evidence.

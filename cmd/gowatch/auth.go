@@ -210,8 +210,11 @@ func sameOrigin(r *http.Request) bool {
 	if err != nil || !ip.IsLoopback() {
 		return false
 	}
-	origin := r.Header.Get("Origin")
-	return origin != "" && (origin == "http://"+r.Host || origin == "https://"+r.Host)
+	scheme := "http"
+	if r.TLS != nil {
+		scheme = "https"
+	}
+	return r.Header.Get("Origin") == scheme+"://"+r.Host
 }
 func isMutation(method string) bool {
 	return method != http.MethodGet && method != http.MethodHead && method != http.MethodOptions

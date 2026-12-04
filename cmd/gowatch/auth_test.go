@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"database/sql"
 	"net/http"
 	"net/http/httptest"
@@ -94,17 +95,22 @@ func TestAdminSetupOnceAndLoginSession(t *testing.T) {
 func TestSameOriginRejectsDNSRebindingAndAcceptsExplicitLoopback(t *testing.T) {
 	for _, tc := range []struct {
 		name, host, origin string
-		want               bool
+		tls, want          bool
 	}{
-		{"IPv4 loopback", "127.0.0.1:8080", "http://127.0.0.1:8080", true},
-		{"IPv6 loopback", "[::1]:8080", "http://[::1]:8080", true},
-		{"DNS rebinding host", "attacker.example:8080", "http://attacker.example:8080", false},
-		{"wildcard bind host", "0.0.0.0:8080", "http://0.0.0.0:8080", false},
-		{"mismatched origin", "127.0.0.1:8080", "http://attacker.example:8080", false},
-		{"missing port", "127.0.0.1", "http://127.0.0.1", false},
+		{"IPv4 loopback", "127.0.0.1:8080", "http://127.0.0.1:8080", false, true},
+		{"IPv6 loopback", "[::1]:8080", "http://[::1]:8080", false, true},
+		{"HTTPS request", "127.0.0.1:8080", "https://127.0.0.1:8080", true, true},
+		{"DNS rebinding host", "attacker.example:8080", "http://attacker.example:8080", false, false},
+		{"wildcard bind host", "0.0.0.0:8080", "http://0.0.0.0:8080", false, false},
+		{"mismatched origin", "127.0.0.1:8080", "http://attacker.example:8080", false, false},
+		{"scheme mismatch", "127.0.0.1:8080", "https://127.0.0.1:8080", false, false},
+		{"missing port", "127.0.0.1", "http://127.0.0.1", false, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := httptest.NewRequest("POST", "http://"+tc.host+"/", nil)
+			if tc.tls {
+				r.TLS = &tls.ConnectionState{}
+			}
 			r.Host = tc.host
 			r.Header.Set("Origin", tc.origin)
 			if got := sameOrigin(r); got != tc.want {

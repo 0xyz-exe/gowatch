@@ -13,6 +13,9 @@ flowchart LR
 
 The application runs as one Go process. `database/sql` uses the pure-Go modernc SQLite driver with one connection; schema creation runs at startup. A five-second scheduler submits due enabled monitors to a bounded channel (capacity 100). Five workers use a per-monitor in-flight guard. Results and basic UP/DOWN status persist in SQLite. Queue-full scheduled checks are logged and dropped; manual checks return 429. Authentication tables use the same DB. First-admin setup is transactional, passwords use bcrypt, random session and CSRF tokens are stored as SHA-256 digests, session lifetime is 12 hours, and browser writes require same-origin plus CSRF token validation.
 
+## Container networking
+Compose currently uses `network_mode: host`; with Docker Desktop this is the Linux daemon/VM network namespace, not Windows host networking. The process listens on `127.0.0.1:8080` in that Linux host namespace. A helper sharing that namespace successfully fetched `/healthz`; the Windows host could not reach that daemon/VM loopback. No port is published. The native default remains loopback-only. A future container-only `GOWATCH_ADDR=0.0.0.0:8080` with a published `127.0.0.1:8080:8080` could permit Windows host access, but exposes the service on container interfaces and requires a separate threat review and explicit approval; it is not enabled or verified.
+
 Shutdown cancels app context, calls HTTP server shutdown with a ten-second deadline, waits for scheduler/workers, then closes DB. Cancellation and bounded shutdown are implemented; broader lifecycle/recovery behavior still needs integration testing.
 
 ## Boundaries / known gaps
