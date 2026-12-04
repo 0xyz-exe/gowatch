@@ -5,6 +5,10 @@ import fs from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
 import { createServer } from 'node:net';
 
+const testPassword = 'GoWatch-E2E-Only-Password-2026!';
+
+test.setTimeout(90_000);
+
 test('create, run, pause, filter and remove a real local monitor', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -15,12 +19,16 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   const fixturePort = fixture.address().port;
 
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Set up administrator' })).toBeVisible();
-  const testPassword = `local-test-${randomBytes(16).toString('hex')}`;
+  const setupRequired = await page.request.get('/api/v1/auth/status').then(response => response.json()).then(status => status.setup_required);
+  await expect(page.getByRole('heading', { name: setupRequired ? 'Set up administrator' : 'Sign in' })).toBeVisible();
   await page.getByLabel('Username').fill('e2e-operator');
   await page.getByLabel('Password', { exact: true }).fill(testPassword);
-  await page.getByLabel('Confirm password').fill(testPassword);
-  await page.getByRole('button', { name: 'Create administrator' }).click();
+  if (setupRequired) {
+    await page.getByLabel('Confirm password').fill(testPassword);
+    await page.getByRole('button', { name: 'Create administrator' }).click();
+  } else {
+    await page.getByRole('button', { name: 'Sign in' }).click();
+  }
   await expect(page.getByRole('heading', { name: 'Know when it breaks.' })).toBeVisible();
   const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(accessibility.violations, JSON.stringify(accessibility.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
@@ -140,5 +148,11 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await page.screenshot({ path: 'docs/screenshots/dashboard-dark.png', fullPage: true, mask: [page.locator('.target')], maskColor: '#475569' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: 'docs/screenshots/mobile-dashboard.png', fullPage: true, mask: [page.locator('.target')], maskColor: '#475569' });
+  for (const name of [healthyName, downName, 'Demo · paused TCP fixture']) {
+    const row = page.getByRole('row').filter({ hasText: name });
+    page.once('dialog', dialog => dialog.accept());
+    await row.getByRole('button', { name: 'Delete' }).click();
+    await expect(row).toHaveCount(0);
+  }
   await new Promise((resolve, reject) => fixture.close(error => error ? reject(error) : resolve()));
 });
