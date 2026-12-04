@@ -1,0 +1,13 @@
+services:
+  gowatch:
+    build: .
+    image: gowatch:local
+    restart: unless-stopped
+    # Shares host network namespace so the app can retain its 127.0.0.1 bind.
+    # Docker Desktop may require host networking to be enabled in settings.
+    network_mode: host
+    volumes:
+      - gowatch-data:/data
+
+volumes:
+  gowatch-data:

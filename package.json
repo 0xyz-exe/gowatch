@@ -1,1 +1,1 @@
-{"name":"gowatch-e2e","private":true,"type":"module","scripts":{"test:e2e":"playwright test","screenshots":"node scripts/capture-screenshots.mjs"},"devDependencies":{"@playwright/test":"^1.56.0"}}
+{"name":"gowatch-e2e","private":true,"type":"module","scripts":{"test:e2e":"playwright test","screenshots":"node scripts/capture-screenshots.mjs"},"devDependencies":{"@axe-core/playwright":"^4.14.1","@playwright/test":"^1.56.0"}}

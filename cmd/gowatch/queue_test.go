@@ -5,6 +5,8 @@ import (
 	"net/netip"
 	"testing"
 	"time"
+
+	_ "modernc.org/sqlite"
 )
 
 func TestQueuePreventsDuplicateMonitorJobs(t *testing.T) {
@@ -33,6 +35,29 @@ func TestEnqueueQueueSaturationReleasesMonitorLock(t *testing.T) {
 	<-a.jobs // free the bounded queue slot
 	if !a.enqueue(1) {
 		t.Fatal("failed queue attempt left monitor permanently active")
+	}
+}
+
+func TestSchedulerEnqueuesPendingEnabledMonitor(t *testing.T) {
+	a := monitorTestApp(t)
+	a.jobs = make(chan int64, 2)
+	a.ctx, a.cancel = context.WithCancel(context.Background())
+	defer a.cancel()
+	done := make(chan struct{})
+	go func() { a.scheduler(); close(done) }()
+	select {
+	case id := <-a.jobs:
+		if id != 1 {
+			t.Fatalf("scheduler enqueued monitor %d, want 1", id)
+		}
+	case <-time.After(7 * time.Second):
+		t.Fatal("scheduler did not enqueue due monitor")
+	}
+	a.cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("scheduler did not stop after cancellation")
 	}
 }
 

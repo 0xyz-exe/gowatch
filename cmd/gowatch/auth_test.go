@@ -91,6 +91,29 @@ func TestAdminSetupOnceAndLoginSession(t *testing.T) {
 	}
 }
 
+func TestSameOriginRejectsDNSRebindingAndAcceptsExplicitLoopback(t *testing.T) {
+	for _, tc := range []struct {
+		name, host, origin string
+		want               bool
+	}{
+		{"IPv4 loopback", "127.0.0.1:8080", "http://127.0.0.1:8080", true},
+		{"IPv6 loopback", "[::1]:8080", "http://[::1]:8080", true},
+		{"DNS rebinding host", "attacker.example:8080", "http://attacker.example:8080", false},
+		{"wildcard bind host", "0.0.0.0:8080", "http://0.0.0.0:8080", false},
+		{"mismatched origin", "127.0.0.1:8080", "http://attacker.example:8080", false},
+		{"missing port", "127.0.0.1", "http://127.0.0.1", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := httptest.NewRequest("POST", "http://"+tc.host+"/", nil)
+			r.Host = tc.host
+			r.Header.Set("Origin", tc.origin)
+			if got := sameOrigin(r); got != tc.want {
+				t.Fatalf("sameOrigin(host=%q, origin=%q)=%v want %v", tc.host, tc.origin, got, tc.want)
+			}
+		})
+	}
+}
+
 func TestLoginRateLimit(t *testing.T) {
 	a := authTestApp(t)
 	for i := 0; i < 5; i++ {

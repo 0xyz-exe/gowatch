@@ -16,6 +16,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -600,4 +601,4 @@ func filepathDir(p string) string {
 	return p[:i]
 }
 
-var signalNotify = func(ch chan os.Signal) { signal.Notify(ch, os.Interrupt) }
+var signalNotify = func(ch chan os.Signal) { signal.Notify(ch, os.Interrupt, syscall.SIGTERM) }

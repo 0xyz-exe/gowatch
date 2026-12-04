@@ -1,5 +1,5 @@
 # Skill inventory
 
-No project-local Hermes skill packages have been extracted yet. Reusable procedures should be written only after the final implementation and verification, not inferred from this incomplete snapshot.
+No project-local Hermes skills yet. Skill-authoring is deferred: the repo remains an evolving MVP, and implementation patterns need further review before publishing reusable guidance. No global Hermes skills were modified.
 
-Candidate topics: Go bounded worker queue; HTTP SSRF controls; SQLite persistence; Playwright local-app screenshots. Existing global skills remain untouched.
+Relevant installed skills used for this work: `elite-engineering`, `systematic-debugging`, `security-best-practices`, `test-driven-development`, `playwright`, and `github`.

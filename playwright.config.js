@@ -6,6 +6,12 @@ const baseURL = 'http://127.0.0.1:8087';
 const databasePath = join(tmpdir(), `gowatch-e2e-${randomUUID()}.db`);
 export default defineConfig({
   testDir: './tests/e2e',
+  workers: 1,
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'firefox', use: { browserName: 'firefox' } },
+    { name: 'webkit', use: { browserName: 'webkit' } },
+  ],
   reporter: 'list',
   webServer: {
     command: `${process.env.GOWATCH_GO || 'go'} run -buildvcs=false ./cmd/gowatch`,

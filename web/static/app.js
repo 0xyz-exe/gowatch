@@ -13,7 +13,7 @@ function render() {
   $('#total').textContent = monitors.length;
   $('#up').textContent = monitors.filter((m) => m.status === 'UP').length;
   $('#down').textContent = monitors.filter((m) => m.status === 'DOWN').length;
-  $('#pending').textContent = monitors.filter((m) => m.status === 'PENDING').length;
+  $('#pending').textContent = monitors.filter((m) => m.status === 'PENDING' || m.status === 'PAUSED').length;
   const tbody = $('#monitors'); tbody.replaceChildren();
   if (!filtered.length) { const row = document.createElement('tr'); const cell = text('td', monitors.length ? 'No monitors match your search.' : 'No monitors yet. Add an endpoint to begin.', 'empty'); cell.colSpan = 5; row.append(cell); tbody.append(row); }
   for (const m of filtered) {

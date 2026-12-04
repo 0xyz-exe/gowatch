@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"net"
 	"net/http"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -201,6 +202,14 @@ func (a *App) validSession(r *http.Request) bool {
 }
 
 func sameOrigin(r *http.Request) bool {
+	host, port, err := net.SplitHostPort(r.Host)
+	if err != nil || port == "" {
+		return false
+	}
+	ip, err := netip.ParseAddr(host)
+	if err != nil || !ip.IsLoopback() {
+		return false
+	}
 	origin := r.Header.Get("Origin")
 	return origin != "" && (origin == "http://"+r.Host || origin == "https://"+r.Host)
 }

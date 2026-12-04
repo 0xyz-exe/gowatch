@@ -3,12 +3,15 @@ package main
 import (
 	"context"
 	"errors"
+	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"database/sql"
 )
@@ -51,6 +54,32 @@ func TestResolvePublicBlocksLiteralPrivateAddresses(t *testing.T) {
 			t.Errorf("resolvePublic(%q) unexpectedly allowed", host)
 		}
 	}
+}
+
+func TestSafeDialRejectsInvalidAndBlockedDestination(t *testing.T) {
+	resolver := func(_ context.Context, host string) ([]netip.Addr, error) {
+		if host == "blocked.example" {
+			return nil, errors.New("blocked")
+		}
+		return []netip.Addr{netip.MustParseAddr("127.0.0.1")}, nil
+	}
+	for _, addr := range []string{"malformed", "blocked.example:443"} {
+		if conn, err := safeDialWithResolver(context.Background(), addr, resolver); err == nil {
+			conn.Close()
+			t.Errorf("safeDial accepted %q", addr)
+		}
+	}
+	listener, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer listener.Close()
+	port := strings.TrimPrefix(listener.Addr().String(), "127.0.0.1:")
+	conn, err := safeDialWithResolver(context.Background(), "allowed.example:"+port, resolver)
+	if err != nil {
+		t.Fatalf("safeDial rejected controlled local fixture: %v", err)
+	}
+	conn.Close()
 }
 
 func TestHTTPCheckerUsesControlledFixture(t *testing.T) {
@@ -175,6 +204,32 @@ func TestMonitorReadDeleteAndDashboardHandlers(t *testing.T) {
 	var remaining int
 	if err := a.db.QueryRow("SELECT COUNT(*) FROM monitors WHERE id=1").Scan(&remaining); err != nil || remaining != 0 {
 		t.Fatalf("delete not persisted: count=%d err=%v", remaining, err)
+	}
+}
+
+func TestSchedulerLogsWhenQueueIsFull(t *testing.T) {
+	a := monitorTestApp(t)
+	a.jobs = make(chan int64, 1)
+	a.jobs <- 99
+	a.ctx, a.cancel = context.WithCancel(context.Background())
+	defer a.cancel()
+	var logs strings.Builder
+	a.log = slog.New(slog.NewJSONHandler(&logs, nil))
+	done := make(chan struct{})
+	go func() { a.scheduler(); close(done) }()
+	select {
+	case <-time.After(5*time.Second + time.Second):
+	case <-done:
+		t.Fatal("scheduler stopped before first tick")
+	}
+	a.cancel()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("scheduler did not stop after cancellation")
+	}
+	if !strings.Contains(logs.String(), "scheduler queue full") {
+		t.Fatalf("expected queue saturation warning, got %s", logs.String())
 	}
 }
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 import { randomBytes } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { networkInterfaces } from 'node:os';
@@ -21,6 +22,8 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await page.getByLabel('Confirm password').fill(testPassword);
   await page.getByRole('button', { name: 'Create administrator' }).click();
   await expect(page.getByRole('heading', { name: 'Know when it breaks.' })).toBeVisible();
+  const accessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(accessibility.violations, JSON.stringify(accessibility.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
   const monitorName = `Local docs ${Date.now()}`;
   await page.getByRole('button', { name: 'Add monitor' }).click();
   await page.getByLabel('Display name').fill(monitorName);
@@ -56,6 +59,8 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  const loginAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(loginAccessibility.violations, JSON.stringify(loginAccessibility.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
   await page.getByLabel('Username').fill('e2e-operator');
   await page.getByLabel('Password', { exact: true }).fill('wrong-test-password');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -110,6 +115,8 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await page.getByRole('searchbox', { name: 'Search monitors' }).fill('');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
+  const mobileAccessibility = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(mobileAccessibility.violations, JSON.stringify(mobileAccessibility.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })), null, 2)).toEqual([]);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('searchbox', { name: 'Search monitors' }).focus();
   expect(await page.evaluate(() => document.activeElement?.id)).toBe('search');
@@ -117,6 +124,10 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await expect(healthyRow.getByText('UP', { exact: true })).toBeVisible();
   await expect(downRow.getByText('DOWN', { exact: true })).toBeVisible();
   await expect(pausedRow.getByText('PAUSED', { exact: true })).toBeVisible();
+  await expect(page.locator('#total')).toHaveText('3');
+  await expect(page.locator('#up')).toHaveText('1');
+  await expect(page.locator('#down')).toHaveText('1');
+  await expect(page.locator('#pending')).toHaveText('1');
   await page.getByRole('searchbox', { name: 'Search monitors' }).fill('');
 
   expect(errors).toEqual([]);
