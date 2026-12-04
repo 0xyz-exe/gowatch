@@ -19,7 +19,7 @@ Current verification (2026-12-03): Go 1.27.4 tests, vet, formatting, build, modu
 
 Implemented since the initial brief: login throttling (in-memory, per source IP; five failures per 15-minute window), loopback-only bind enforcement, CI, expanded auth/monitor E2E, populated dashboard screenshots and additional handler tests.
 
-Not implemented: password recovery/rotation, multi-admin/RBAC, monitor editing, incident thresholds/history, metrics, SSE, DNS/TLS-only monitor, notifications, retention/versioned migrations/backup workflow, Docker, full accessibility/security audit. Local tests and CI do not constitute production readiness.
+Not implemented or incomplete: password recovery/rotation, multi-admin/RBAC, monitor editing, incident thresholds/history, aggregated availability metrics, SSE, DNS/TLS-only monitors, notifications, retention/versioned migrations/backup workflow, OpenAPI, benchmarks, full accessibility/security audit. Docker image builds; host-network Compose starts and responds inside the daemon network namespace but is not Windows-host reachable. A dedicated-bridge candidate failed cross-bridge isolation and was reverted. Local tests and CI do not constitute production readiness.
 
 ## Constraints and acceptance criteria
 - Native Go HTTP, no frontend framework.

@@ -7,23 +7,21 @@
 - [x] Prior Chromium fixture E2E and project publication/screenshots verified; see README.
 - [x] Prior committed suite coverage: 63.6% overall (52.7% baseline). Current working-tree suite: 68.4% overall, 68.3% package.
 
-## Current-pass changes / evidence (not yet published)
-- [x] `sameOrigin` now requires explicit loopback IP plus port and Origin scheme matching the request scheme. Regression first failed on `https` Origin sent to `http`, then focused and full Go tests passed.
-- [x] Linux container race check passed on current mounted working tree: Go 1.27.4, Alpine, GCC; `go test -race -count=1 ./...`.
-- [x] Compose image built and service started; logs show listener at `127.0.0.1:8080`. A helper container sharing the app network namespace received `/healthz` response `{"status":"ok"}`. `docker compose stop --timeout 10 gowatch` exited 0; test stack removed, named volume preserved.
-- [x] Windows host could not reach app at container loopback. Host-network mode shares the Linux Docker daemon/VM network namespace, not Windows host loopback; the app binds container/daemon loopback, not its container interface. No app bind was widened.
-- [x] Go tests/vet/build/govulncheck passed; coverage **68.7% total**, **68.6% package**. Chromium passed 1 E2E; Firefox timed out once then passed 1 on rerun. WebKit: 1 E2E passed in previous current-source run.
-- [x] Compose config, Docker build and `git diff --check` passed. `README.md` and `SECURITY.md` updated; final checklist update in progress.
-- [ ] Do not use current Compose host-network setup as a Windows host-accessible runtime. Candidate only: container-specific `GOWATCH_ADDR=0.0.0.0:8080` plus `127.0.0.1:8080:8080` port publication. This changes container-interface exposure; requires a scoped threat review and explicit approval before applying.
-- [ ] Commit/push reviewed files and verify CI against exact published head.
+## Latest Docker boundary investigation (not committed)
+- [x] Started a candidate dedicated bridge configuration with `0.0.0.0:8080` container bind and `127.0.0.1:8080:8080` host publication; native app default remained loopback.
+- [x] Image build/config passed. Windows host `127.0.0.1` `/healthz` returned 200; unauthenticated monitor API returned 401.
+- [x] Security boundary test **failed**: a helper on Docker's separate default bridge reached the service directly at its bridge IP. This violates cross-container isolation requirement.
+- [x] Stopped/removed only candidate GoWatch container/network; reverted Dockerfile, Compose and Go code changes. Persistent volume retained. No container non-loopback listener remains active.
+- [x] `SECURITY.md` records the access result and blocker.
+- [ ] Design an isolation control that blocks unauthorized bridge/container routes while retaining host-loopback publication and outbound checks. Verify host access, non-loopback interfaces, same/other network containers, auth, persistence, graceful stop before enabling.
 
 ## Remaining after this pass
 - [ ] Manual accessibility review; axe is not WCAG conformance.
-- [ ] 80% coverage goal; current statement coverage 68.7% total.
-- [ ] Windows-native race test unavailable (`CGO_ENABLED=0`); Linux-container race test passed. No claim of Windows race verification.
-- [ ] Full independent security audit; password recovery/RBAC, incident lifecycle, DNS/TLS-only checks, metrics, notifications and versioned migrations remain outside MVP.
-- [ ] Container-only non-loopback bind/publication design not implemented, pending security review and explicit authorization. Native default remains loopback-only.
+- [ ] 80% coverage goal; current statement coverage 68.7% total, 68.6% package.
+- [ ] Windows-native race test unavailable (`CGO_ENABLED=0`); Linux-container race test passed on current working tree; Windows-native race not claimed.
+- [ ] Full independent security audit; password recovery/RBAC, incident lifecycle, DNS/TLS-only checks, metrics, notifications, OpenAPI, migrations/retention, performance benchmarks and project-local skills remain incomplete or require scope traceability; see `docs/COMPLETION-MATRIX.md`.
+- [ ] Windows-host Docker support blocked: approved candidate failed separate-bridge isolation; current Compose remains host-network, not a verified Windows-accessible runtime.
+- [ ] Commit/push latest security evidence and verify CI at exact head.
 - [ ] `v0.1.0` release deferred; no production-readiness claim.
-- [ ] Project-local Hermes skills deferred until patterns stabilize.
 
 **Boundary:** keep the service loopback-only; use only owned or explicitly authorized targets. Local screenshots are simulated fixtures, not production evidence.
