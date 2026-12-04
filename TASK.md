@@ -5,7 +5,7 @@
 - [x] Existing Go 1.27.4 / native `net/http` + SQLite implementation retained; startup rejects non-loopback IP binds.
 - [x] Current local tests, `go vet`, build, module verification, security scans and Chromium journey rechecked; details in README.md.
 - [x] CI workflow `.github/workflows/ci.yml` added with pinned Actions, Linux race, govulncheck and Chromium E2E.
-- [x] Remote Actions run `47098873814` passed on latest commit `34f3c2fad2bf8f44aa73ac317f4f8aa7afd079d1`.
+- [x] Remote Actions run `47264928904` passed on commit `e188df17af1ea63c135ae85d4d8483da4b3a351b`; latest CI also passes after docs update.
 - [x] E2E exercises setup/login/rejection/logout, authenticated create/check/delete, UP/DOWN/PAUSED/Resume, mobile overflow and saved local demo screenshots.
 - [x] Screenshots regenerated from controlled TCP fixtures; local fixture target fields masked. Detail and incident views do not exist.
 - [x] Focused CRUD/dashboard/security-header handler tests added; Go statement coverage measured 63.6% overall.
