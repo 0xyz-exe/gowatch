@@ -22,7 +22,7 @@ Monitor detail and incident views are not implemented; no screenshots claim othe
 
 **Implemented:** HTTP(S)/TCP checks, SQLite check history, bounded scheduler/workers, first-admin setup, bcrypt passwords, hashed expiring sessions, login/logout, authenticated APIs, CSRF/origin checks, per-process login throttling, and loopback-only binding. CI runs Go checks, race tests, vulnerability scanning, and Chromium E2E. The dashboard supports create/list/search/pause/resume/manual-check/delete.
 
-**Current local verification:** Go 1.27.4: tests, vet, module verification, formatting, build, and `govulncheck` passed; overall statement coverage **63.6%** (`cmd/gowatch`: 63.5%). `npm audit --omit=dev`: zero vulnerabilities. Playwright Chromium: **1 test passed**, including real TCP UP/DOWN/PAUSED fixtures, auth flow, mobile overflow check, and local screenshots. The remote CI run on `aa743acd072148a67d25f2a63502e450b00d01d2` passed; see the CI badge. Windows race test remains unavailable with `CGO_ENABLED=0`; Linux CI race verification passed.
+**Current local verification:** Go 1.27.4: tests, vet, module verification, formatting, build, and `govulncheck` passed; overall statement coverage **63.6%** (`cmd/gowatch`: 63.5%). `npm audit --omit=dev`: zero vulnerabilities. Playwright Chromium: **1 test passed**, including real TCP UP/DOWN/PAUSED fixtures, auth flow, mobile overflow check, and local screenshots. The GitHub Actions workflow on the published `main` branch has passed; see its [run history](https://github.com/0xyz-exe/gowatch/actions/workflows/ci.yml). Windows race test remains unavailable with `CGO_ENABLED=0`; Linux CI race verification passed.
 
 **Limitations:** no password recovery/rotation, multi-admin/RBAC, monitor editing, incident lifecycle, DNS/TLS-only monitors, notifications, or versioned migrations. Login throttling is in-memory and per source IP (5 failures per 15-minute window), not distributed. Docker validation and a full accessibility/security audit remain incomplete. Keep listening on loopback; do not expose the service publicly. This is an early MVP snapshot, not production-ready.
 
@@ -82,7 +82,7 @@ Both README screenshots were visually inspected. They show the authenticated loc
 
 ## Roadmap
 
-Next gates: deeper auth/security tests → monitor editing and incidents/metrics → SSE → migrations and retention → accessibility/E2E breadth → CI/Docker validation → public release.
+Next gates: broader auth/network/concurrency tests → monitor editing and incident/metrics capabilities → SSE → migrations and retention → accessibility review → Docker packaging → release review.
 
 ## License
 
