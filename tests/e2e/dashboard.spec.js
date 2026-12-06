@@ -19,6 +19,9 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   const fixturePort = fixture.address().port;
 
   await page.goto('/login');
+  const specResponse = await page.request.get('/openapi.yaml');
+  expect(specResponse.status()).toBe(200);
+  expect(await specResponse.text()).toContain('openapi: 3.1.0');
   const setupRequired = await page.request.get('/api/v1/auth/status').then(response => response.json()).then(status => status.setup_required);
   await expect(page.getByRole('heading', { name: setupRequired ? 'Set up administrator' : 'Sign in' })).toBeVisible();
   await page.getByLabel('Username').fill('e2e-operator');
@@ -51,6 +54,11 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await expect.poll(async () => (await page.request.get(`/api/v1/monitors/${monitor.id}/checks`)).json()).toEqual(expect.arrayContaining([expect.objectContaining({ ok: true })]));
   await page.getByRole('button', { name: 'Refresh', exact: true }).click();
   await expect(row.getByText('UP', { exact: true })).toBeVisible();
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit monitor' })).toBeVisible();
+  await page.getByLabel('Interval (seconds)').fill('120');
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(row.getByText('120s', { exact: true })).toBeVisible();
   await row.getByRole('button', { name: 'Pause' }).click();
   await expect(row.getByText('PAUSED', { exact: true })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search monitors' }).fill('not found');

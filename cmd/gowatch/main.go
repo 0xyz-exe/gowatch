@@ -132,12 +132,17 @@ func main() {
 	mux.HandleFunc("GET /api/v1/monitors", a.list)
 	mux.HandleFunc("POST /api/v1/monitors", a.create)
 	mux.HandleFunc("GET /api/v1/monitors/{id}", a.get)
+	mux.HandleFunc("PUT /api/v1/monitors/{id}", a.update)
 	mux.HandleFunc("DELETE /api/v1/monitors/{id}", a.delete)
 	mux.HandleFunc("POST /api/v1/monitors/{id}/pause", a.pause)
 	mux.HandleFunc("POST /api/v1/monitors/{id}/resume", a.resume)
 	mux.HandleFunc("POST /api/v1/monitors/{id}/check", a.manual)
 	mux.HandleFunc("GET /api/v1/monitors/{id}/checks", a.checks)
+	mux.HandleFunc("GET /api/v1/monitors/{id}/metrics", a.metrics)
 	mux.HandleFunc("GET /api/v1/dashboard", a.dashboard)
+	mux.HandleFunc("GET /openapi.yaml", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFile(w, r, "docs/openapi.yaml")
+	})
 	mux.Handle("/", http.FileServer(http.Dir("web/static")))
 	addr := env("GOWATCH_ADDR", "127.0.0.1:8080")
 	if err := validateLoopbackBind(addr); err != nil {
@@ -441,6 +446,68 @@ func (a *App) get(w http.ResponseWriter, r *http.Request) {
 	m.Enabled = en == 1
 	jsonOut(w, 200, m)
 }
+func (a *App) update(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id < 1 {
+		jsonOut(w, 400, map[string]string{"error": "invalid ID"})
+		return
+	}
+	var m Monitor
+	if decode(w, r, &m) != nil {
+		jsonOut(w, 400, map[string]string{"error": "invalid JSON"})
+		return
+	}
+	m.Name, m.Target = strings.TrimSpace(m.Name), strings.TrimSpace(m.Target)
+	if len(m.Name) < 1 || len(m.Name) > 80 || len(m.Target) > 2048 || (m.Type != "http" && m.Type != "tcp") {
+		jsonOut(w, 400, map[string]string{"error": "name, target, or type invalid"})
+		return
+	}
+	if m.Interval == 0 {
+		m.Interval = 60
+	}
+	if m.Timeout == 0 {
+		m.Timeout = 10
+	}
+	if m.Interval < 15 || m.Interval > 86400 || m.Timeout < 1 || m.Timeout > 30 {
+		jsonOut(w, 400, map[string]string{"error": "interval or timeout out of range"})
+		return
+	}
+	if m.Type == "http" {
+		u, parseErr := url.Parse(m.Target)
+		if parseErr != nil || u.Hostname() == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil {
+			jsonOut(w, 400, map[string]string{"error": "target must be an http(s) URL without credentials"})
+			return
+		}
+		if _, err = a.resolve(r.Context(), u.Hostname()); err != nil {
+			jsonOut(w, 400, map[string]string{"error": "target must resolve to a public address"})
+			return
+		}
+	} else {
+		host, rawPort, splitErr := net.SplitHostPort(m.Target)
+		p, portErr := strconv.Atoi(rawPort)
+		if splitErr != nil || host == "" || portErr != nil || p < 1 || p > 65535 {
+			jsonOut(w, 400, map[string]string{"error": "TCP target must be host:port with a valid port"})
+			return
+		}
+	}
+	res, err := a.db.ExecContext(r.Context(), "UPDATE monitors SET name=?,target=?,type=?,interval_seconds=?,timeout_seconds=?,status=CASE WHEN enabled=1 THEN 'PENDING' ELSE 'PAUSED' END WHERE id=?", m.Name, m.Target, m.Type, m.Interval, m.Timeout, id)
+	if err != nil {
+		jsonOut(w, 500, map[string]string{"error": "could not update monitor"})
+		return
+	}
+	n, _ := res.RowsAffected()
+	if n == 0 {
+		jsonOut(w, 404, map[string]string{"error": "monitor not found"})
+		return
+	}
+	var enabled int
+	if err := a.db.QueryRowContext(r.Context(), "SELECT id,name,target,type,interval_seconds,timeout_seconds,enabled,status,created_at FROM monitors WHERE id=?", id).Scan(&m.ID, &m.Name, &m.Target, &m.Type, &m.Interval, &m.Timeout, &enabled, &m.Status, &m.Created); err != nil {
+		jsonOut(w, 500, map[string]string{"error": "could not read updated monitor"})
+		return
+	}
+	m.Enabled = enabled == 1
+	jsonOut(w, 200, m)
+}
 func (a *App) delete(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	if err != nil || id < 1 {
@@ -537,9 +604,30 @@ func (a *App) checks(w http.ResponseWriter, r *http.Request) {
 	}
 	jsonOut(w, 200, out)
 }
+func (a *App) metrics(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	var exists int
+	if err := a.db.QueryRowContext(r.Context(), "SELECT 1 FROM monitors WHERE id=?", id).Scan(&exists); errors.Is(err, sql.ErrNoRows) {
+		jsonOut(w, 404, map[string]string{"error": "monitor not found"})
+		return
+	} else if err != nil {
+		jsonOut(w, 500, map[string]string{"error": "database error"})
+		return
+	}
+	var total, successes int
+	if err := a.db.QueryRowContext(r.Context(), "SELECT COUNT(*),COALESCE(SUM(ok),0) FROM checks WHERE monitor_id=? AND checked_at >= datetime('now','-30 days')", id).Scan(&total, &successes); err != nil {
+		jsonOut(w, 500, map[string]string{"error": "database error"})
+		return
+	}
+	availability := 0.0
+	if total > 0 {
+		availability = float64(successes) / float64(total) * 100
+	}
+	jsonOut(w, 200, map[string]any{"monitor_id": id, "window_days": 30, "checks": total, "successful_checks": successes, "availability_percent": availability})
+}
 func (a *App) dashboard(w http.ResponseWriter, r *http.Request) {
 	var total, up, down int
-	_ = a.db.QueryRowContext(r.Context(), "SELECT COUNT(*),SUM(status='UP'),SUM(status='DOWN') FROM monitors").Scan(&total, &up, &down)
+	_ = a.db.QueryRowContext(r.Context(), "SELECT COUNT(*),COALESCE(SUM(status='UP'),0),COALESCE(SUM(status='DOWN'),0) FROM monitors").Scan(&total, &up, &down)
 	jsonOut(w, 200, map[string]int{"total": total, "up": up, "down": down})
 }
 func decode(w http.ResponseWriter, r *http.Request, v any) error {

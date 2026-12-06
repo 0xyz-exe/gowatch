@@ -120,6 +120,31 @@ func TestSameOriginRejectsDNSRebindingAndAcceptsExplicitLoopback(t *testing.T) {
 	}
 }
 
+func TestAuthMalformedSetupAndLoginInputs(t *testing.T) {
+	a := authTestApp(t)
+	for _, body := range []string{"not-json", `{"username":"x","password":"short"}`, `{"username":" operator","password":"long enough password"}`, `{"username":"operator","password":"long enough password","extra":true}`} {
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/auth/setup", strings.NewReader(body))
+		w := httptest.NewRecorder()
+		a.setupAdmin(w, r)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("setup body %q: status=%d body=%s", body, w.Code, w.Body.String())
+		}
+	}
+	for _, body := range []string{"not-json", strings.Repeat("x", 73), `{"username":"operator","password":"long enough password","unknown":true}`} {
+		r := httptest.NewRequest(http.MethodPost, "/api/v1/auth/login", strings.NewReader(body))
+		w := httptest.NewRecorder()
+		a.login(w, r)
+		if w.Code != http.StatusBadRequest {
+			t.Errorf("login body %q: status=%d body=%s", body, w.Code, w.Body.String())
+		}
+	}
+	status := httptest.NewRecorder()
+	a.authStatus(status, httptest.NewRequest(http.MethodGet, "/api/v1/auth/status", nil))
+	if status.Code != http.StatusOK || !strings.Contains(status.Body.String(), `"setup_required":true`) {
+		t.Fatalf("initial auth status=%d body=%s", status.Code, status.Body.String())
+	}
+}
+
 func TestLoginRateLimit(t *testing.T) {
 	a := authTestApp(t)
 	for i := 0; i < 5; i++ {

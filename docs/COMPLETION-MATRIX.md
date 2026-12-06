@@ -1,6 +1,6 @@
 # GoWatch completion matrix
 
-Status is based on the inspected `PRD.md`, source, tests, and checks observed on 2026-12-04. “Partial” means some implementation exists but acceptance is not fully evidenced. The source PRD defines a staged local foundation, not a complete production-monitoring platform; the broader requested features below are tracked as scope, not silently treated as done.
+Status reconciled against the local working tree and checks run 2026-12-06. “Partial” means some implementation exists but acceptance is not fully evidenced. The source PRD defines a staged local foundation, not a complete production-monitoring platform; broader capabilities remain explicitly separate from that initial scope.
 
 | Requirement | Status | Evidence / remaining work |
 |---|---|---|
@@ -10,13 +10,13 @@ Status is based on the inspected `PRD.md`, source, tests, and checks observed on
 | TLS-certificate monitor | Not implemented | HTTPS uses Go TLS verification; no certificate-expiry monitor. |
 | Scheduler lifecycle | Partial | Bounded scheduler/workers exist; targeted lifecycle/failure coverage remains. |
 | Bounded worker pool/queue | Implemented | Five workers, queue capacity 100; saturation tests exist. |
-| Monitor CRUD | Partial | Create/read/delete/pause/resume/check; monitor update/edit absent. |
+| Monitor CRUD | Partial | Create/read/update/delete/pause/resume/check; update and edit added in local tree and exercised in Chromium. Full API error matrix still incomplete. |
 | Incident lifecycle | Not implemented | Basic UP/DOWN status only; no incident state transitions/acknowledgment. |
-| Historical availability metrics | Partial | Check history persisted; no uptime aggregation/metrics endpoint. |
+| Historical availability metrics | Partial | Check history persisted; local `GET /api/v1/monitors/{id}/metrics` computes a trailing 30-day check-success ratio; no incident-based or duration-weighted uptime yet. |
 | Data retention | Not implemented | No retention policy/job. |
 | Notification providers | Not implemented | No notification integration. |
-| REST API | Partial | Existing authenticated monitor/auth endpoints; no complete API contract. |
-| OpenAPI documentation | Not implemented | No OpenAPI spec found. |
+| REST API | Partial | Existing authenticated monitor/auth endpoints; OpenAPI 3.1 spec added at `docs/openapi.yaml`, served at `/openapi.yaml`; schemas are not yet generated/contract-validated. |
+| OpenAPI documentation | Partial | OpenAPI 3.1 document and loopback-served `/openapi.yaml` route added locally; contract validation and complete error/security response schemas remain. |
 | Authentication | Implemented, review incomplete | First-admin setup, bcrypt, sessions, login/logout; no recovery/rotation. |
 | Authorization/RBAC | Partial | Single administrator gate; no roles or multi-admin model. |
 | CSRF/Origin | Implemented, regression-tested | CSRF token and same-origin checks; Origin scheme now matches request TLS state. |
@@ -30,8 +30,8 @@ Status is based on the inspected `PRD.md`, source, tests, and checks observed on
 | Accessibility | Partial | Automated axe checks/E2E exist; manual keyboard/screen-reader evaluation remains. |
 | Linux race verification | Verified | Go 1.27.4 Alpine container with GCC, current mounted worktree: `go test -race -count=1 ./...` passed. |
 | Windows-native race verification | Not run | Windows Go has `CGO_ENABLED=0`; do not conflate with Linux-container pass. |
-| Statement coverage | Below target | 68.7% overall; 68.6% `cmd/gowatch`, measured via `go tool cover`. Target 80%. |
-| Browser E2E | Partial | Chromium, Firefox, WebKit each passed one scenario; Firefox had one timeout before a passing rerun. |
+| Statement coverage | Below target | Fresh local `go test -coverprofile=coverage.out ./...` plus `go tool cover -func=coverage.out`: 73.2% overall, 73.1% `cmd/gowatch`. Target 80%. |
+| Browser E2E | Partial | Chromium, Firefox and WebKit each passed one scenario on the latest local tree. Added monitor-edit interaction specifically rerun successfully in Chromium; rerun all-engine suite passed. Manual accessibility remains separate. |
 | Project-local Hermes skills | Not implemented | No verified project skill package created. |
 
 ## Docker boundary experiment

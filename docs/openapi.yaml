@@ -1,0 +1,231 @@
+openapi: 3.1.0
+info:
+  title: GoWatch API
+  version: 1.0.0
+  description: |
+    Local self-hosted uptime monitoring API. The server must bind only to an explicit
+    loopback IP. Authenticated mutations require a same-origin Origin header, the
+    gowatch_session and gowatch_csrf cookies, and X-CSRF-Token equal to the CSRF cookie.
+    Monitor targets must be owned by the operator or explicitly authorized. Public
+    destinations are accepted by default; private destinations require explicit CIDR
+    allowlisting and sensitive local/link-local ranges remain blocked.
+servers:
+  - url: http://127.0.0.1:8080
+    description: Default loopback listener
+security:
+  - sessionCookie: []
+paths:
+  /healthz:
+    get:
+      security: []
+      summary: Liveness check
+      responses:
+        '200': { description: Service is alive }
+  /readyz:
+    get:
+      security: []
+      summary: Database readiness check
+      responses:
+        '200': { description: Database is ready }
+        '503': { description: Database is unavailable }
+  /api/v1/auth/status:
+    get:
+      security: []
+      summary: Check whether first-administrator setup is required
+      responses:
+        '200':
+          description: Setup status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [setup_required]
+                properties: { setup_required: { type: boolean } }
+  /api/v1/auth/setup:
+    post:
+      security: []
+      summary: Create the first administrator; succeeds only once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200': { description: Administrator created and session issued }
+        '400': { description: Invalid credentials or JSON }
+        '409': { description: Administrator already configured }
+  /api/v1/auth/login:
+    post:
+      security: []
+      summary: Authenticate administrator
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Credentials' }
+      responses:
+        '200': { description: Authenticated; session and CSRF cookies issued }
+        '400': { description: Invalid request }
+        '401': { description: Invalid credentials }
+        '429': { description: Rate limit exceeded }
+  /api/v1/auth/logout:
+    post:
+      security: []
+      summary: Revoke current session
+      responses:
+        '204': { description: Session revoked }
+  /api/v1/monitors:
+    get:
+      summary: List latest monitors
+      responses:
+        '200':
+          description: Up to 200 monitors
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Monitor' } }
+        '401': { description: Authentication required }
+    post:
+      summary: Create a monitor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MonitorInput' }
+      responses:
+        '201':
+          description: Monitor created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Monitor' }
+        '400': { description: Invalid target, type or interval }
+        '401': { description: Authentication required }
+  /api/v1/monitors/{id}:
+    parameters:
+      - $ref: '#/components/parameters/MonitorID'
+    get:
+      summary: Read a monitor
+      responses:
+        '200': { description: Monitor found, content: { application/json: { schema: { $ref: '#/components/schemas/Monitor' } } } }
+        '404': { description: Monitor not found }
+    put:
+      summary: Replace monitor configuration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MonitorInput' }
+      responses:
+        '200': { description: Monitor updated }
+        '400': { description: Invalid monitor data }
+        '404': { description: Monitor not found }
+    delete:
+      summary: Delete a monitor and its check history
+      responses:
+        '204': { description: Monitor deleted }
+        '404': { description: Monitor not found }
+  /api/v1/monitors/{id}/pause:
+    parameters: [{ $ref: '#/components/parameters/MonitorID' }]
+    post:
+      summary: Pause a monitor
+      responses:
+        '200': { description: Monitor paused }
+        '404': { description: Monitor not found }
+  /api/v1/monitors/{id}/resume:
+    parameters: [{ $ref: '#/components/parameters/MonitorID' }]
+    post:
+      summary: Resume a monitor
+      responses:
+        '200': { description: Monitor resumed }
+        '404': { description: Monitor not found }
+  /api/v1/monitors/{id}/metrics:
+    parameters: [{ $ref: '#/components/parameters/MonitorID' }]
+    get:
+      summary: Calculate availability over the latest 30 days of recorded checks
+      responses:
+        '200': { description: Availability ratio and check counts }
+        '404': { description: Monitor not found }
+  /api/v1/monitors/{id}/check:
+    parameters: [{ $ref: '#/components/parameters/MonitorID' }]
+    post:
+      summary: Queue an immediate monitor check
+      responses:
+        '202': { description: Check queued }
+        '409': { description: Monitor paused }
+        '429': { description: Check active or queue full }
+        '404': { description: Monitor not found }
+  /api/v1/monitors/{id}/checks:
+    parameters: [{ $ref: '#/components/parameters/MonitorID' }]
+    get:
+      summary: Read up to 100 latest check results
+      responses:
+        '200':
+          description: Check history
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Check' } }
+  /api/v1/dashboard:
+    get:
+      summary: Read current monitor counts
+      responses:
+        '200':
+          description: Dashboard totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [total, up, down]
+                properties:
+                  total: { type: integer, minimum: 0 }
+                  up: { type: integer, minimum: 0 }
+                  down: { type: integer, minimum: 0 }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: gowatch_session
+  parameters:
+    MonitorID:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 64 }
+        password: { type: string, minLength: 12, maxLength: 72, format: password }
+    MonitorInput:
+      type: object
+      additionalProperties: false
+      required: [name, target, type]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        target: { type: string, maxLength: 2048 }
+        type: { type: string, enum: [http, tcp] }
+        interval_seconds: { type: integer, minimum: 15, maximum: 86400, default: 60 }
+        timeout_seconds: { type: integer, minimum: 1, maximum: 30, default: 10 }
+    Monitor:
+      allOf:
+        - $ref: '#/components/schemas/MonitorInput'
+        - type: object
+          required: [id, enabled, status, created_at]
+          properties:
+            id: { type: integer }
+            enabled: { type: boolean }
+            status: { type: string, enum: [PENDING, UP, DOWN, PAUSED] }
+            created_at: { type: string }
+    Check:
+      type: object
+      required: [id, monitor_id, checked_at, ok, latency_ms]
+      properties:
+        id: { type: integer }
+        monitor_id: { type: integer }
+        checked_at: { type: string, format: date-time }
+        ok: { type: boolean }
+        latency_ms: { type: integer, minimum: 0 }
+        status_code: { type: integer }
+        error: { type: string }

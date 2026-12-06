@@ -1,11 +1,14 @@
 # GoWatch task tracking
 
-## Verified before current hardening pass
-- [x] Public repository `https://github.com/0xyz-exe/gowatch`; `main`; commit `016d962` clean and synchronized when rechecked at start of pass.
-- [x] Existing Go 1.27.4 / `net/http` + SQLite app retained; explicit loopback listener check.
-- [x] Previous Actions run `47265205323` passed on then-current commit `016d962eb99342e4f9f904b4a236f729d9aa0f11`.
-- [x] Prior Chromium fixture E2E and project publication/screenshots verified; see README.
-- [x] Prior committed suite coverage: 63.6% overall (52.7% baseline). Current working-tree suite: 68.4% overall, 68.3% package.
+## Local continuation status — 2026-12-06
+- [x] Preserved the existing local changes; no branch switch, commit, push, or release.
+- [x] Added monitor update API/UI (`PUT /api/v1/monitors/{id}`); edit flow passed Chromium E2E and all-browser E2E.
+- [x] Added 30-day recorded-check availability endpoint and unit test.
+- [x] Added OpenAPI 3.1 YAML file and local `/openapi.yaml` route; YAML syntax parses. Contract-completeness validation is still pending.
+- [x] Fresh `go test -count=1 ./...`, `go vet ./...`, build, `go mod verify`, `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`, and `npm audit`: pass / zero vulnerabilities.
+- [x] Playwright E2E: Chromium, Firefox, WebKit each pass on the latest local tree; edit interaction tested on Chromium and included in 3-engine run.
+- [x] `git diff --check` passed. Latest statement coverage: **73.2% overall, 73.1% package**; target 80% remains unmet.
+- [ ] Latest local edits have not been race-tested on Linux. Windows race test blocked by `CGO_ENABLED=0`.
 
 ## Latest Docker boundary investigation (not committed)
 - [x] Started a candidate dedicated bridge configuration with `0.0.0.0:8080` container bind and `127.0.0.1:8080:8080` host publication; native app default remained loopback.
@@ -16,12 +19,12 @@
 - [ ] Design an isolation control that blocks unauthorized bridge/container routes while retaining host-loopback publication and outbound checks. Verify host access, non-loopback interfaces, same/other network containers, auth, persistence, graceful stop before enabling.
 
 ## Remaining after this pass
-- [ ] Manual accessibility review; axe is not WCAG conformance.
-- [ ] 80% coverage goal; current statement coverage 68.7% total, 68.6% package.
-- [ ] Windows-native race test unavailable (`CGO_ENABLED=0`); Linux-container race test passed on current working tree; Windows-native race not claimed.
-- [ ] Full independent security audit; password recovery/RBAC, incident lifecycle, DNS/TLS-only checks, metrics, notifications, OpenAPI, migrations/retention, performance benchmarks and project-local skills remain incomplete or require scope traceability; see `docs/COMPLETION-MATRIX.md`.
-- [ ] Windows-host Docker support blocked: approved candidate failed separate-bridge isolation; current Compose remains host-network, not a verified Windows-accessible runtime.
-- [ ] Commit/push latest security evidence and verify CI at exact head.
+- [ ] Manual keyboard/screen-reader review; automated axe is not WCAG conformance.
+- [ ] 80% coverage gate: currently 73.2% total, 73.1% package.
+- [ ] Linux race run must be rerun on this changed tree; Windows-native race unavailable (`CGO_ENABLED=0`).
+- [ ] Product scope remaining: DNS/TLS-expiry checks, incident lifecycle, notification providers, data retention, versioned migrations/backup, SSE, multi-admin/RBAC and password recovery/rotation, reproducible benchmarks, project-local Hermes skills; see `docs/COMPLETION-MATRIX.md`.
+- [ ] Broader independent security audit; OpenAPI contract validation; incident/metrics completeness.
+- [ ] Docker runtime blocked: Docker daemon unavailable; prior bridge candidate failed cross-container isolation. Preserve loopback-only bind.
 - [ ] `v0.1.0` release deferred; no production-readiness claim.
 
 **Boundary:** keep the service loopback-only; use only owned or explicitly authorized targets. Local screenshots are simulated fixtures, not production evidence.

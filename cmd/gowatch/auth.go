@@ -155,7 +155,7 @@ func (a *App) issueSession(w http.ResponseWriter, r *http.Request) {
 func (a *App) authGate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
-		if path == "/healthz" || path == "/readyz" || path == "/style.css" || path == "/app.js" || path == "/login" || path == "/login.html" || path == "/login.js" || strings.HasPrefix(path, "/api/v1/auth/") {
+		if path == "/healthz" || path == "/readyz" || path == "/openapi.yaml" || path == "/style.css" || path == "/app.js" || path == "/login" || path == "/login.html" || path == "/login.js" || strings.HasPrefix(path, "/api/v1/auth/") {
 			if isMutation(r.Method) && strings.HasPrefix(path, "/api/v1/auth/") && !sameOrigin(r) {
 				jsonOut(w, 403, map[string]string{"error": "same-origin request required"})
 				return

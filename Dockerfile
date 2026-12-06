@@ -11,6 +11,7 @@ WORKDIR /app
 COPY --from=build --chown=nonroot:nonroot /out/gowatch /app/gowatch
 COPY --from=build --chown=nonroot:nonroot /out/data /data
 COPY --chown=nonroot:nonroot web/static /app/web/static
+COPY --chown=nonroot:nonroot docs/openapi.yaml /app/docs/openapi.yaml
 ENV GOWATCH_ADDR=127.0.0.1:8080 GOWATCH_DATABASE_PATH=/data/gowatch.db
 VOLUME ["/data"]
 EXPOSE 8080

@@ -4,7 +4,8 @@ services:
     image: gowatch:local
     restart: unless-stopped
     # Shares host network namespace so the app can retain its 127.0.0.1 bind.
-    # Docker Desktop may require host networking to be enabled in settings.
+    # Host networking shares Docker Desktop's Linux VM, not Windows loopback.
+    # The app remains restricted to explicit loopback addresses.
     network_mode: host
     volumes:
       - gowatch-data:/data
