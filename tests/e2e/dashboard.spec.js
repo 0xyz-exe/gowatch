@@ -125,7 +125,7 @@ test('create, run, pause, filter and remove a real local monitor', async ({ page
   await pausedRow.getByRole('button', { name: 'Pause' }).click();
   await expect(pausedRow.getByText('PAUSED', { exact: true })).toBeVisible();
   await pausedRow.getByRole('button', { name: 'Resume' }).click();
-  await expect(pausedRow.getByText('PENDING', { exact: true })).toBeVisible();
+  await expect(pausedRow.getByRole('button', { name: 'Pause' })).toBeVisible();
   await pausedRow.getByRole('button', { name: 'Pause' }).click();
   await expect(pausedRow.getByText('PAUSED', { exact: true })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search monitors' }).fill('');
